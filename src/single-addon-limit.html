@@ -1,0 +1,77 @@
+<!-- SINGLE ADD-ON LIMIT START -->
+<style>
+#divUrunDetayKombin a[onclick*="AddToCartAll"]{display:none!important}
+#divUrunDetayKombin .sf-st1-not{display:block;font-size:12px;line-height:1.4;color:#5a6a72;margin:2px 0 10px}
+#divUrunDetayKombin.sf-st1-dolu .sf-st1-not{color:#025473;font-weight:600}
+#divUrunDetayKombin.sf-st1-dolu a.button[onclick*="ProductCombine.AddToCart("]{opacity:.4;pointer-events:none;cursor:default}
+#divUrunDetayKombin.sf-st1-dolu a.button.sf-st1-ok{opacity:1;background:#025473!important;border-color:#025473!important;color:#fff!important}
+</style>
+<script>
+(function(){
+  var KOK='divUrunDetayKombin', dolu=false, kuruldu=false, deneme=0, bekle=0, ilk=null, ids={};
+  var NOT_ILK='Bu ürünle birlikte 1 sticker seçebilirsin.';
+  var NOT_DOLU='Sticker sepetine eklendi. Bu ürünle 1 sticker seçebilirsin.';
+  function kok(){return document.getElementById(KOK);}
+  function notYaz(t){
+    var k=kok(); if(!k) return;
+    var s=k.querySelector('.sf-st1-not');
+    if(!s){ s=document.createElement('span'); s.className='sf-st1-not';
+      var b=k.querySelector('.kombinBaslik'); if(b) b.insertAdjacentElement('afterend',s); else k.insertBefore(s,k.firstChild); }
+    s.textContent=t;
+  }
+  /* bu sayfadaki sticker'larin sepetteki adetleri */
+  function sepetSay(){
+    var r={}, c=window.cart, p=c&&c.get&&c.get.model&&c.get.model.cart&&c.get.model.cart.products;
+    if(!p) return null;
+    for(var i=0;i<p.length;i++){ var id=p[i].productId; if(ids[id]) r[id]=(r[id]||0)+(Number(p[i].piece)||1); }
+    return r;
+  }
+  function kilitle(id){
+    dolu=true; var k=kok(); if(!k) return;
+    k.classList.add('sf-st1-dolu');
+    var btn=id&&k.querySelector('a.button[onclick^="ProductCombine.AddToCart('+id+',"]');
+    if(btn){ btn.classList.add('sf-st1-ok'); btn.textContent='Eklendi ✓'; }
+    notYaz(NOT_DOLU);
+  }
+  function kontrol(){
+    if(dolu) return;
+    var s=sepetSay(); if(!s) return;
+    if(!ilk){ ilk=s; return; }
+    for(var id in s){ if(s[id]>(ilk[id]||0)){ bekle=0; kilitle(id); return; } }
+    bekle=0;
+  }
+  function kur(){
+    var pc=window.ProductCombine, c=window.cart;
+    if(!pc||typeof pc.AddToCart!=='function'||!c||!c.render||typeof c.render.all!=='function') return false;
+    var k=kok(); if(!k||!k.querySelector('.kombinBaslik')) return false;
+    var ps=(pc.Model&&pc.Model.products)||[];
+    for(var i=0;i<ps.length;i++) ids[ps[i].productId]=1;
+    ilk=sepetSay(); /* sepet henuz yuklenmediyse ilk sepet guncellemesi baz alinir */
+    /* 1) ikinci sticker'i ve cevap beklenirken art arda tiklamayi engelle */
+    var ic=pc.AddToCart;
+    pc.AddToCart=function(){
+      if(dolu){ notYaz(NOT_DOLU); return; }
+      if(bekle && Date.now()-bekle<4000) return;
+      bekle=Date.now();
+      return ic.apply(this,arguments);
+    };
+    /* 2) her sepet guncellemesinden sonra sticker adedini kontrol et */
+    var ra=c.render.all;
+    c.render.all=function(){
+      try{ kontrol(); }catch(e){}
+      var r=ra.apply(this,arguments);
+      if(r&&typeof r.then==='function') r.then(function(){ try{ kontrol(); }catch(e){} });
+      return r;
+    };
+    notYaz(NOT_ILK);
+    return true;
+  }
+  function dene(){
+    if(kuruldu) return;
+    if(kur()){ kuruldu=true; return; }
+    if(++deneme<40) setTimeout(dene,250);
+  }
+  if(document.readyState==='complete') dene(); else window.addEventListener('load',dene);
+})();
+</script>
+<!-- SINGLE ADD-ON LIMIT END -->

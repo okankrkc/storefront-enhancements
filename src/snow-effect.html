@@ -1,0 +1,93 @@
+<!-- SNOW EFFECT START (remove everything up to SNOW EFFECT END to uninstall) -->
+<script>
+(function () {
+  // --- AYARLAR ---
+  var AYAR = window.SNOW_CONFIG || {};
+  var BITIS = new Date(AYAR.until || '2027-01-07'); // bu tarihten sonra kendiliğinden çalışmaz
+  var HARIC = ['/sepet', '/checkout', '/odeme', '/siparis', '/uye', '/hesabim']; // kar yağmayacak sayfa yolları
+  var MASAUSTU = 83, MOBIL = 42;                 // kristal sayısı
+  // ---------------
+
+  if (new Date() > BITIS) return;
+  if (HARIC.some(function (p) { return location.pathname.toLowerCase().indexOf(p) === 0; })) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // Kristali bir kez çizip hazır resim olarak saklar (her karede yeniden çizilmez)
+  function kristal(tip) {
+    var S = 64, o = document.createElement('canvas'); o.width = o.height = S;
+    var g = o.getContext('2d'), m = S / 2, L = S * 0.4;
+    g.translate(m, m);
+    g.strokeStyle = '#fff'; g.lineCap = 'round';
+    g.lineWidth = tip === 2 ? 3 : 2.4;
+    for (var k = 0; k < 6; k++) {
+      g.beginPath();
+      g.moveTo(0, 0); g.lineTo(0, -L);
+      var dallar = tip === 0 ? [0.45, 0.72] : tip === 1 ? [0.35, 0.58, 0.8] : [0.6];
+      var uzun = tip === 2 ? 0.32 : 0.22;
+      for (var d = 0; d < dallar.length; d++) {
+        var y = -L * dallar[d], b = L * uzun * (1 - dallar[d] * 0.5);
+        g.moveTo(0, y); g.lineTo(-b, y - b);
+        g.moveTo(0, y); g.lineTo(b, y - b);
+      }
+      g.stroke();
+      g.rotate(Math.PI / 3);
+    }
+    if (tip === 2) { g.beginPath(); g.arc(0, 0, L * 0.18, 0, 6.28); g.lineWidth = 2; g.stroke(); }
+    return o;
+  }
+
+  function baslat() {
+    var resimler = [kristal(0), kristal(1), kristal(2)];
+    var c = document.createElement('canvas');
+    c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998';
+    document.body.appendChild(c);
+    var ctx = c.getContext('2d'), w, h, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var adet = innerWidth < 768 ? MOBIL : MASAUSTU, t = [], calisiyor = true, son = 0;
+
+    function boyut() {
+      w = innerWidth; h = innerHeight;
+      c.width = w * dpr; c.height = h * dpr;
+    }
+    function yeni(ust) {
+      var b = 12 + Math.random() * 16;
+      return { x: Math.random() * w, y: ust ? -b : Math.random() * h, b: b,
+               v: 0.35 + b / 28 * 0.8, s: Math.random() * 6.28,
+               a: Math.random() * 6.28, da: (Math.random() - 0.5) * 0.02,
+               o: 0.55 + Math.random() * 0.45, i: (Math.random() * 3) | 0 };
+    }
+    boyut();
+    for (var i = 0; i < adet; i++) t.push(yeni(false));
+
+    function ciz(zaman) {
+      if (!calisiyor) return;
+      var k = son ? Math.min((zaman - son) / 16.7, 3) : 1; son = zaman;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (var i = 0; i < t.length; i++) {
+        var p = t[i];
+        p.y += p.v * k; p.s += 0.01 * k; p.x += Math.sin(p.s) * 0.4 * k; p.a += p.da * k;
+        if (p.y > h + p.b) t[i] = p = yeni(true);
+        var cs = Math.cos(p.a) * dpr, sn = Math.sin(p.a) * dpr;
+        ctx.setTransform(cs, sn, -sn, cs, p.x * dpr, p.y * dpr);
+        ctx.globalAlpha = p.o;
+        ctx.drawImage(resimler[p.i], -p.b / 2, -p.b / 2, p.b, p.b);
+      }
+      requestAnimationFrame(ciz);
+    }
+    requestAnimationFrame(ciz);
+
+    var zamanlayici;
+    addEventListener('resize', function () { clearTimeout(zamanlayici); zamanlayici = setTimeout(boyut, 200); });
+    document.addEventListener('visibilitychange', function () {
+      calisiyor = !document.hidden; son = 0;
+      if (calisiyor) requestAnimationFrame(ciz);
+    });
+  }
+
+  // Sayfa tamamen yüklendikten ve tarayıcı boşa çıktıktan sonra başlar (LCP / TBT etkilenmez)
+  function bos() { (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(baslat, { timeout: 3000 }); }
+  if (document.readyState === 'complete') bos(); else addEventListener('load', bos);
+})();
+</script>
+<!-- SNOW EFFECT END -->
